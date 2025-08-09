@@ -31,10 +31,13 @@ class Autoloader
     /** @var string Relative path to the mu-plugins dir */
     private $relativePath;
 
+	/** @var string Relative path to the mu-plugins dir */
+    private $muVendorPath;
+
     /**
      * Create singleton, populate vars, and set WordPress hooks
      */
-    public function __construct()
+    public function __construct( ?string $muVendorPath = null)
     {
         if (isset(self::$instance)) {
             return;
@@ -42,7 +45,14 @@ class Autoloader
 
         self::$instance = $this;
 
-        $this->relativePath = '/../' . basename(WPMU_PLUGIN_DIR);
+
+        if($muVendorPath) {
+			$this->muVendorPath = WPMU_PLUGIN_DIR . "/" . $muVendorPath;
+            $this->relativePath = '/../' . basename(WPMU_PLUGIN_DIR) . '/' . $muVendorPath;
+        } else {
+			$this->muVendorPath = WPMU_PLUGIN_DIR;
+            $this->relativePath = '/../' . basename(WPMU_PLUGIN_DIR);
+        }
 
         if (is_admin()) {
             add_filter('show_advanced_plugins', [$this, 'showInAdmin'], 0, 2);
@@ -60,8 +70,10 @@ class Autoloader
         $this->validatePlugins();
         $this->countPlugins();
 
-        array_map(static function () {
-            include_once WPMU_PLUGIN_DIR . '/' . func_get_args()[0];
+		
+
+        array_map( function () {
+            include_once $this->muVendorPath . '/' . func_get_args()[0];
         }, array_keys($this->cache['plugins']));
 
         add_action('plugins_loaded', [$this, 'pluginHooks'], -9999);
